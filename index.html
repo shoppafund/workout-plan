@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1720">
+<title>Dan's Gym Plan</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #1a2331;
+    --panel-2: #202c3d;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --accent: #2ea3ff;
+    --done: #3fb950;
+    --border: #2b3648;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px; line-height: 1.4;
+    overscroll-behavior: none;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px 0;
+  }
+  h1 {
+    font-size: 17px; margin: 0 0 8px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  h1 .progress {
+    font-size: 13px; color: var(--muted); font-weight: 400;
+  }
+  .months, .weeks, .tabs {
+    display: flex; gap: 4px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .months::-webkit-scrollbar, .weeks::-webkit-scrollbar, .tabs::-webkit-scrollbar { display: none; }
+  .months { margin-bottom: 6px; }
+  .weeks { margin-bottom: 2px; }
+  .month {
+    flex: 1 0 auto; min-width: 90px;
+    padding: 8px 12px; text-align: center;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer; font-family: inherit;
+    letter-spacing: 0.5px;
+  }
+  .month.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #062a46;
+  }
+  .month.disabled {
+    opacity: 0.5;
+  }
+  .week {
+    flex: 1 0 auto; min-width: 70px;
+    padding: 6px 10px; text-align: center;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer; font-family: inherit;
+  }
+  .week.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #062a46;
+  }
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state h2 { font-size: 20px; margin: 0 0 10px; color: var(--text); }
+  .empty-state p { margin: 6px 0; font-size: 14px; }
+  .tab {
+    flex: 1 0 auto; min-width: 60px;
+    padding: 10px 0; text-align: center;
+    background: transparent; border: none;
+    color: var(--muted); font-size: 14px; font-weight: 600;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab .dot {
+    display: inline-block; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--done);
+    margin-left: 4px; vertical-align: middle; opacity: 0;
+    transition: opacity .2s;
+  }
+  .tab.complete .dot { opacity: 1; }
+  main { padding: 14px; max-width: 700px; margin: 0 auto; }
+  .day-title {
+    font-size: 20px; font-weight: 700; margin: 4px 0 4px;
+  }
+  .day-sub {
+    color: var(--muted); font-size: 13px; margin-bottom: 16px;
+  }
+  .section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .section-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .section-note { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .exercise {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    gap: 10px;
+  }
+  .exercise:first-of-type { border-top: none; }
+  .ex-name { flex: 1; font-size: 15px; }
+  .ex-name .reps { color: var(--muted); font-size: 13px; }
+  .ex-name.done { text-decoration: line-through; color: var(--muted); }
+  .sets {
+    display: flex; gap: 8px;
+    flex-shrink: 0;
+  }
+  .setbox {
+    width: 34px; height: 34px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all .12s;
+  }
+  .setbox.checked {
+    background: var(--done);
+    border-color: var(--done);
+    color: #0a1a0f;
+  }
+  .setbox:active { transform: scale(.94); }
+  .reset-row {
+    display: flex; gap: 10px; margin-top: 8px;
+  }
+  .btn {
+    flex: 1; padding: 12px; border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn.danger { color: #f85149; border-color: #3a2025; }
+  footer {
+    text-align: center; color: var(--muted);
+    font-size: 12px; padding: 20px 14px 30px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dan's Gym Plan <span class="progress" id="progress"></span></h1>
+  <div class="months" id="months"></div>
+  <div class="weeks" id="weeks"></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<footer>
+  BASIX Month 1 — back-safe • 28-day plan • State saved on this device only
+</footer>
+
+<script>
+// ---------- LIFT TEMPLATES ----------
+const LIFTS = {
+  totalBodyA: {
+    label: "Total Body A",
+    sections: [{
+      name: "Main Lifts",
+      note: "Rest 60-90 sec between sets",
+      exercises: [
+        { name: "Banded Side Step Squat", reps: "3 x 12-15", sets: 3 },
+        { name: "Half-Kneeling DB Single Arm OHP", reps: "3 x 12-15 each arm", sets: 3 },
+        { name: "Chest Supported DB Row", reps: "3 x 12-15", sets: 3 },
+        { name: "BW Split Squat", reps: "3 x FF each leg", sets: 3 },
+      ]
+    }]
+  },
+  totalBodyB: {
+    label: "Total Body B",
+    sections: [{
+      name: "Main Lifts",
+      note: "Rest 60-90 sec between sets",
+      exercises: [
+        { name: "Banded Pullthroughs", reps: "3 x 12-15", sets: 3 },
+        { name: "Alt. BW Reverse Lunge", reps: "3 x FF each leg", sets: 3 },
+        { name: "Pushups (or Knee Pushups)", reps: "3 x FF", sets: 3 },
+        { name: "Banded Pulldown", reps: "3 x 12-15", sets: 3 },
+      ]
+    }]
+  },
+  conditioning1: {
+    label: "Conditioning & Correctives 1",
+    sections: [
+      {
+        name: "Circuit",
+        note: "3 rounds, 1-2 min rest between rounds",
+        exercises: [
+          { name: "1A. Band Pull Aparts", reps: "x 15", sets: 3 },
+          { name: "1B. Dead Bugs", reps: "x 8/side", sets: 3 },
+          { name: "2A. Clamshells / Hip Band Ladder", reps: "x 15", sets: 3 },
+          { name: "2B. Dead Bugs", reps: "x 8/side", sets: 3 },
+          { name: "3. Band External Rotations", reps: "x 15 each arm", sets: 3 },
+        ]
+      },
+      {
+        name: "Circuit 4 — Mufu Bootie Buster",
+        note: "All fours w/ DB behind knee. Neutral spine — don't arch lower back. 3 rounds, 60 sec rest between rounds",
+        exercises: [
+          { name: "Kick Outs (donkey kicks)", reps: "15-20/side", sets: 3 },
+          { name: "Fire Hydrants", reps: "15-20/side", sets: 3 },
+          { name: "Back Crosses", reps: "15-20/side", sets: 3 },
+        ]
+      }
+    ]
+  },
+  conditioning2: {
+    label: "Conditioning & Correctives 2",
+    sections: [
+      {
+        name: "Circuit",
+        note: "3 rounds, 1-2 min rest between rounds",
+        exercises: [
+          { name: "1A. Banded Face Pulls", reps: "x 15", sets: 3 },
+          { name: "1B. Banded Pullthroughs", reps: "x 20 sec", sets: 3 },
+          { name: "2A. Bird Dogs", reps: "x 10 each side", sets: 3 },
+          { name: "2B. Banded Pullthroughs", reps: "x 20 sec", sets: 3 },
+          { name: "3. Clamshells", reps: "x 15 each side", sets: 3 },
+        ]
+      },
+      {
+        name: "Circuit 4 — Mufu Bootie Buster",
+        note: "All fours w/ DB behind knee. Neutral spine — don't arch lower back. 3 rounds, 60 sec rest between rounds",
+        exercises: [
+          { name: "Kick Outs (donkey kicks)", reps: "15-20/side", sets: 3 },
+          { name: "Fire Hydrants", reps: "15-20/side", sets: 3 },
+          { name: "Back Crosses", reps: "15-20/side", sets: 3 },
+        ]
+      }
+    ]
+  },
+};
+
+// ---------- AB WORKOUTS BY DAY OF WEEK ----------
+const ABS = {
+  mon: {
+    name: "Ab Workout — Anti-Extension Focus",
+    note: "3 rounds, 60 sec rest between rounds",
+    exercises: [
+      { name: "Marching Planks", reps: "30 sec", sets: 3 },
+      { name: "Dumbbell Plank Reachouts", reps: "10/side", sets: 3 },
+      { name: "Single Arm Plank Rollouts", reps: "8/side", sets: 3 },
+      { name: "Side Plank Lifts", reps: "12/side", sets: 3 },
+      { name: "Dumbbell Handoffs (Pallof)", reps: "12/side", sets: 3 },
+    ]
+  },
+  tue: {
+    name: "Ab Workout — Side / Anti-Lateral Focus",
+    note: "3 rounds, 60 sec rest between rounds",
+    exercises: [
+      { name: "Sidewalk Planks", reps: "20 sec each direction", sets: 3 },
+      { name: "Side Plank Rows", reps: "10/side", sets: 3 },
+      { name: "Side Plank Statue of Liberty", reps: "10/side", sets: 3 },
+      { name: "Dumbbell Scissor Carries", reps: "40 steps", sets: 3 },
+      { name: "Physioball Stirs", reps: "10 each direction", sets: 3 },
+    ]
+  },
+  wed: {
+    name: "Ab Workout — Dynamic Plank Focus",
+    note: "3 rounds, 60 sec rest between rounds",
+    exercises: [
+      { name: "Alligator Walk Planks", reps: "10 steps out / 10 back", sets: 3 },
+      { name: "Plank Switches", reps: "30 sec", sets: 3 },
+      { name: "Cross Knee Planks", reps: "12/side", sets: 3 },
+      { name: "Dead Bugs", reps: "10/side", sets: 3 },
+      { name: "Dumbbell Handoffs", reps: "12/side", sets: 3 },
+    ]
+  },
+  thu: {
+    name: "Ab Workout — Carries / Anti-Rotation",
+    note: "3 rounds, 60 sec rest between rounds",
+    exercises: [
+      { name: "Dumbbell Scissor Carries", reps: "40 steps", sets: 3 },
+      { name: "Dumbbell Handoffs", reps: "15/side", sets: 3 },
+      { name: "Suspension Planks (or Wall Tuck Planks)", reps: "30 sec", sets: 3 },
+      { name: "Physioball Side Plank Drops", reps: "10/side", sets: 3 },
+      { name: "Dead Bugs", reps: "10/side", sets: 3 },
+    ]
+  },
+  fri: {
+    name: "Ab Workout — Full-Core Mix",
+    note: "3 rounds, 60 sec rest between rounds",
+    exercises: [
+      { name: "Dumbbell Plank Heaves", reps: "10/side", sets: 3 },
+      { name: "Sprinter Tuck Planks", reps: "12/side", sets: 3 },
+      { name: "Cliffhanger Planks", reps: "20 sec/side", sets: 3 },
+      { name: "Dumbbell Plank Reachouts", reps: "10/side", sets: 3 },
+      { name: "Physioball Stirs", reps: "10 each direction", sets: 3 },
+    ]
+  },
+};
+
+// ---------- MONTH SCHEDULES ----------
+// Month 1: BASIX Month 1 (alternating A/B, Tue/Thu = Cond 1 / Cond 2)
+// Month 2: placeholder — upload BASIX Month 2 PDF to populate
+const MONTHS = {
+  1: {
+    label: "MONTH 1",
+    schedule: [
+      // WEEK 1
+      { day: 1,  week: 1, dow: "mon", lift: "totalBodyA" },
+      { day: 2,  week: 1, dow: "tue", lift: "conditioning1" },
+      { day: 3,  week: 1, dow: "wed", lift: "totalBodyB" },
+      { day: 4,  week: 1, dow: "thu", lift: "conditioning2" },
+      { day: 5,  week: 1, dow: "fri", lift: "totalBodyA" },
+      // WEEK 2
+      { day: 8,  week: 2, dow: "mon", lift: "totalBodyB" },
+      { day: 9,  week: 2, dow: "tue", lift: "conditioning1" },
+      { day: 10, week: 2, dow: "wed", lift: "totalBodyA" },
+      { day: 11, week: 2, dow: "thu", lift: "conditioning2" },
+      { day: 12, week: 2, dow: "fri", lift: "totalBodyB" },
+      // WEEK 3
+      { day: 15, week: 3, dow: "mon", lift: "totalBodyA" },
+      { day: 16, week: 3, dow: "tue", lift: "conditioning1" },
+      { day: 17, week: 3, dow: "wed", lift: "totalBodyB" },
+      { day: 18, week: 3, dow: "thu", lift: "conditioning2" },
+      { day: 19, week: 3, dow: "fri", lift: "totalBodyA" },
+      // WEEK 4
+      { day: 22, week: 4, dow: "mon", lift: "totalBodyB" },
+      { day: 23, week: 4, dow: "tue", lift: "conditioning1" },
+      { day: 24, week: 4, dow: "wed", lift: "totalBodyA" },
+      { day: 25, week: 4, dow: "thu", lift: "conditioning2" },
+      { day: 26, week: 4, dow: "fri", lift: "totalBodyB" },
+    ]
+  },
+  2: {
+    label: "MONTH 2",
+    schedule: []
+  }
+};
+
+const DOW_LABEL = { mon:"MON", tue:"TUE", wed:"WED", thu:"THU", fri:"FRI" };
+const DOW_FULL  = { mon:"Monday", tue:"Tuesday", wed:"Wednesday", thu:"Thursday", fri:"Friday" };
+const STORAGE_KEY = "shoppa-gym-v3";
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+  catch { return {}; }
+}
+function saveState(s) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+}
+
+let state = loadState();
+let currentMonth = 1;
+
+function currentSchedule() { return MONTHS[currentMonth].schedule; }
+
+function getSections(entry) {
+  const lift = LIFTS[entry.lift];
+  const abs = ABS[entry.dow];
+  return [...lift.sections, abs];
+}
+
+function key(month, day, secIdx, exIdx, setIdx) {
+  return `m${month}.d${day}.${secIdx}.${exIdx}.${setIdx}`;
+}
+
+function isExerciseComplete(entry, secIdx, exIdx, sets) {
+  for (let i = 0; i < sets; i++) {
+    if (!state[key(currentMonth, entry.day, secIdx, exIdx, i)]) return false;
+  }
+  return true;
+}
+
+function isDayComplete(entry) {
+  return getSections(entry).every((sec, si) =>
+    sec.exercises.every((ex, ei) => isExerciseComplete(entry, si, ei, ex.sets))
+  );
+}
+
+function dayStats(entry) {
+  let total = 0, done = 0;
+  getSections(entry).forEach((sec, si) => {
+    sec.exercises.forEach((ex, ei) => {
+      total += ex.sets;
+      for (let i = 0; i < ex.sets; i++) {
+        if (state[key(currentMonth, entry.day, si, ei, i)]) done++;
+      }
+    });
+  });
+  return { done, total };
+}
+
+// Default: first incomplete day of Month 1
+let currentDay = (MONTHS[1].schedule.find(e => !isDayComplete(e)) || MONTHS[1].schedule[0]).day;
+function currentEntry() { return currentSchedule().find(e => e.day === currentDay); }
+function currentWeek() { const e = currentEntry(); return e ? e.week : 1; }
+
+function renderMonths() {
+  const el = document.getElementById("months");
+  el.innerHTML = "";
+  [1, 2].forEach(m => {
+    const btn = document.createElement("button");
+    const isEmpty = MONTHS[m].schedule.length === 0;
+    btn.className = "month" + (m === currentMonth ? " active" : "") + (isEmpty ? " disabled" : "");
+    btn.textContent = MONTHS[m].label;
+    btn.onclick = () => {
+      currentMonth = m;
+      const sched = currentSchedule();
+      if (sched.length > 0) {
+        currentDay = (sched.find(e => !isDayComplete(e)) || sched[0]).day;
+      }
+      render();
+    };
+    el.appendChild(btn);
+  });
+}
+
+function renderWeeks() {
+  const el = document.getElementById("weeks");
+  el.innerHTML = "";
+  const sched = currentSchedule();
+  if (sched.length === 0) return;
+  const weeks = [...new Set(sched.map(e => e.week))];
+  weeks.forEach(w => {
+    const btn = document.createElement("button");
+    btn.className = "week" + (w === currentWeek() ? " active" : "");
+    btn.textContent = "WEEK " + w;
+    btn.onclick = () => {
+      const first = sched.find(e => e.week === w);
+      if (first) { currentDay = first.day; render(); }
+    };
+    el.appendChild(btn);
+  });
+}
+
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  const sched = currentSchedule();
+  if (sched.length === 0) return;
+  const weekDays = sched.filter(e => e.week === currentWeek());
+  weekDays.forEach(entry => {
+    const btn = document.createElement("button");
+    btn.className = "tab"
+      + (entry.day === currentDay ? " active" : "")
+      + (isDayComplete(entry) ? " complete" : "");
+    btn.innerHTML = `${DOW_LABEL[entry.dow]}<span class="dot"></span>`;
+    btn.onclick = () => { currentDay = entry.day; render(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderDay() {
+  const main = document.getElementById("main");
+  const sched = currentSchedule();
+  if (sched.length === 0) {
+    main.innerHTML = `
+      <div class="empty-state">
+        <h2>Month ${currentMonth} — coming soon</h2>
+        <p>Upload the BASIX Month ${currentMonth} PDF and this tab will populate.</p>
+        <p>Your Month 1 progress is safely stored and unaffected.</p>
+      </div>`;
+    return;
+  }
+  const entry = currentEntry();
+  const sections = getSections(entry);
+  const liftLabel = LIFTS[entry.lift].label;
+  let html = `<div class="day-title">Day ${entry.day} — ${DOW_FULL[entry.dow]}</div>`;
+  html += `<div class="day-sub">Month ${currentMonth} • Week ${entry.week} • ${liftLabel}</div>`;
+  sections.forEach((sec, si) => {
+    html += `<div class="section"><div class="section-head"><div class="section-title">${sec.name}</div></div>`;
+    if (sec.note) html += `<div class="section-note">${sec.note}</div>`;
+    sec.exercises.forEach((ex, ei) => {
+      const allDone = isExerciseComplete(entry, si, ei, ex.sets);
+      html += `<div class="exercise">`;
+      html += `<div class="ex-name${allDone ? " done" : ""}">${ex.name}<br><span class="reps">${ex.reps}</span></div>`;
+      html += `<div class="sets">`;
+      for (let i = 0; i < ex.sets; i++) {
+        const k = key(currentMonth, entry.day, si, ei, i);
+        const checked = !!state[k];
+        html += `<div class="setbox${checked ? " checked" : ""}" data-key="${k}">${i+1}</div>`;
+      }
+      html += `</div></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `<div class="reset-row">
+    <button class="btn danger" onclick="resetDay()">Reset Day ${entry.day}</button>
+  </div>`;
+  main.innerHTML = html;
+
+  main.querySelectorAll(".setbox").forEach(box => {
+    box.addEventListener("click", () => {
+      const k = box.dataset.key;
+      state[k] = !state[k];
+      saveState(state);
+      render();
+    });
+  });
+}
+
+function renderProgress() {
+  const el = document.getElementById("progress");
+  if (currentSchedule().length === 0) { el.textContent = ""; return; }
+  const { done, total } = dayStats(currentEntry());
+  el.textContent = `${done}/${total}`;
+}
+
+function render() {
+  renderMonths();
+  renderWeeks();
+  renderTabs();
+  renderDay();
+  renderProgress();
+}
+
+function resetDay() {
+  const entry = currentEntry();
+  if (!entry) return;
+  if (!confirm(`Reset all checkmarks for Day ${entry.day}?`)) return;
+  const prefix = `m${currentMonth}.d${entry.day}.`;
+  Object.keys(state).forEach(k => { if (k.startsWith(prefix)) delete state[k]; });
+  saveState(state);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
